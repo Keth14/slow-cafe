@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src https://www.youtube-nocookie.com; media-src blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; frame-src https://www.youtube-nocookie.com; media-src blob:; connect-src 'self' blob: https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Slow Café · sit for a while</title>
 <meta name="description" content="A quiet café you can walk around. Sit, listen to the rain, and leave a note on the wall.">
@@ -11,7 +11,7 @@
 <meta property="og:description" content="Sit for a while. Leave a note.">
 <meta name="theme-color" content="#140d0a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="cafe" tabindex="0" role="img" aria-label="A warm café at dusk. Drag or use the arrow keys to look around."></canvas>
@@ -22,6 +22,7 @@
 </div>
 <div id="top" hidden>
   <button id="mute" aria-pressed="false">Sound on</button>
+  <button id="options">Café options</button>
   <a href="privacy.html">Privacy</a>
 </div>
 <div id="dock" hidden>
@@ -31,7 +32,7 @@
 <p id="status" role="status"></p>
 <div id="player" hidden>
   <div id="screen"></div>
-  <div class="bar"><span id="now"></span><button id="change">Change</button><button id="stop">Stop</button></div>
+  <div class="bar"><span id="now"></span><button class="ear" aria-pressed="false" aria-label="Earphone mode">🎧 Earphones off</button><button id="change">Change</button><button id="stop">Stop</button></div>
 </div>
 <dialog id="juke" aria-labelledby="jukeh">
   <form method="dialog">
@@ -40,26 +41,37 @@
     <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
     <p id="bad" role="alert"></p>
     <a href="https://www.youtube.com/results?search_query=song" target="_blank" rel="noopener noreferrer">Find a song on YouTube ↗</a>
+    <button type="button" class="ear" aria-pressed="false">🎧 Earphones off</button>
     <label class="file">Or play one from your phone<input id="file" type="file" accept="audio/*"></label>
     <div class="row"><button value="cancel" formnovalidate>Close</button><button id="play" type="button" class="main">Play it</button></div>
   </form>
 </dialog>
-<dialog id="pad" aria-labelledby="ask">
+<div id="writer" hidden data-stage="">
+  <div class="pick"><p id="ask"></p><p class="hint">Peel a sheet</p><div id="pads"></div><button type="button" class="nah">Never mind</button></div>
+  <div class="write"><div id="sheet"><textarea id="words" maxlength="140" rows="5" aria-label="Your note" placeholder="Write it here…"></textarea></div><div class="row"><button type="button" class="nah">Crumple</button><button id="ready" type="button" class="main">Done writing</button></div></div>
+  <div class="stick"><p class="hint">Drag it onto the board and let go</p><button type="button" class="nah">Never mind</button></div>
+</div>
+<dialog id="cafemenu" aria-label="The café">
   <form method="dialog">
-    <h2 id="ask"></h2>
-    <textarea id="words" maxlength="140" rows="4" aria-label="Your note" placeholder="No names, no numbers."></textarea>
-    <div id="colors" role="group" aria-label="Paper colour"></div>
-    <div class="row"><button value="cancel">Cancel</button><button value="pin" class="main">Pin it</button></div>
+    <h2>The café</h2>
+    <h3>Company</h3><div id="c-people" class="chips" role="group" aria-label="People"></div>
+    <h3>Outside the window</h3><div id="c-scene" class="chips" role="group" aria-label="Scenery"></div>
+    <h3>Weather</h3><div id="c-weather" class="chips" role="group" aria-label="Weather"></div>
+    <div class="row"><button class="main">Done</button></div>
   </form>
 </dialog>
-<dialog id="note" aria-label="A note from the wall"><form method="dialog"><p></p><button>Put it back</button></form></dialog>
+<dialog id="note" aria-label="A note from the wall"><form method="dialog"><p></p><small></small><button>Put it back</button></form></dialog>
 <noscript>Slow Café needs JavaScript.</noscript>
 <script src="vendor/three.min.js"></script>
-<script src="config.js?v=2"></script>
-<script src="room.js?v=2"></script>
-<script src="wall.js?v=2"></script>
-<script src="sound.js?v=2"></script>
-<script src="juke.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/SkeletonUtils.js"></script>
+<script src="config.js?v=4"></script>
+<script src="room.js?v=4"></script>
+<script src="outside.js?v=4"></script>
+<script src="people.js?v=4"></script>
+<script src="wall.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="juke.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

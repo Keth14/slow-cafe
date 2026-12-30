@@ -41,6 +41,8 @@ const Juke = (() => {
   function open() { go('music'); el('bad').textContent = ''; el('file').value = ''; if (!el('juke').open) el('juke').showModal(); }
   function play() { const id = videoId(el('link').value); if (!id) { el('bad').textContent = 'That isn’t a YouTube video link.'; return; } playVideo(id); }
   el('play').addEventListener('click', play);
+  let ear = false;
+  for (const b of document.querySelectorAll('.ear')) b.addEventListener('click', () => { ear = !ear; Sound.earphone(ear); for (const x of document.querySelectorAll('.ear')) { x.setAttribute('aria-pressed', ear); x.textContent = ear ? '🎧 Earphones on' : '🎧 Earphones off'; } });
   el('link').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); play(); } });
   el('file').addEventListener('change', e => { if (e.target.files[0]) playFile(e.target.files[0]); });
   el('song').addEventListener('click', open); el('change').addEventListener('click', open); el('stop').addEventListener('click', stop);

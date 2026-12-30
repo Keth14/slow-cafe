@@ -66,26 +66,6 @@ const Room = (() => {
     for (const [x, z, w, d] of [[0, -5.47, 9, .04], [4.47, 0, .04, 11]]) box(w, .12, d, dark, x, .06, z);
   }
 
-  /* ---------- outside: a wet street at dusk ---------- */
-  let rainCtx, rainTex, drops;
-  function outside() {
-    const street = paint(1024, 512, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b2b55'); g.addColorStop(.45, '#5b4f82'); g.addColorStop(.62, '#c27c6e'); g.addColorStop(1, '#10121c'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 24; i++) { const bw = R(50, 130), bh = R(80, 260), x = R(-40, w); c.fillStyle = `hsl(${R(215, 260)} 22% ${R(11, 21)}%)`; c.fillRect(x, 330 - bh, bw, bh + 40); c.fillStyle = '#ffffff14'; c.fillRect(x - 3, 326 - bh, bw + 6, 6); if (i % 3 === 0) { c.beginPath(); c.moveTo(x, 326 - bh); c.lineTo(x + bw / 2, 296 - bh); c.lineTo(x + bw, 326 - bh); c.fillStyle = '#1a1830'; c.fill(); } for (let y = 340 - bh; y < 320; y += 22) for (let xx = x + 8; xx < x + bw - 12; xx += 18) if (Math.random() < .3) { c.fillStyle = `hsla(${R(28, 45)},90%,${R(55, 75)}%,${R(.4, .95)})`; c.fillRect(xx, y, 8, 11); } }
-      c.fillStyle = '#0d0f18'; c.fillRect(0, 350, w, h); c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 46; i++) { const x = R(0, w), y = R(300, 380), r = R(8, 26), hue = [36, 30, 10, 200][i % 4], l = c.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `hsla(${hue},100%,75%,.95)`); l.addColorStop(1, `hsla(${hue},100%,50%,0)`); c.fillStyle = l; c.fillRect(x - r, y - r, r * 2, r * 2); c.fillStyle = `hsla(${hue},100%,60%,.16)`; for (let k = 0; k < 12; k++) c.fillRect(x - R(3, 10), 390 + k * 10, R(6, 22), 3); }
-    });
-    const view = new T.Mesh(new T.PlaneGeometry(16, 6), new T.MeshBasicMaterial({ map: street })); view.rotation.y = PI / 2; view.position.set(-7.2, 1.9, 0); scene.add(view);
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; rainCtx = c.getContext('2d'); rainTex = new T.CanvasTexture(c);
-    const pane = new T.Mesh(new T.PlaneGeometry(8, 2.2), new T.MeshBasicMaterial({ map: rainTex, transparent: true, depthWrite: false })); pane.rotation.y = PI / 2; pane.position.set(-4.56, 1.82, .15); scene.add(pane);
-    drops = Array.from({ length: 170 }, () => ({ x: R(0, 1024), y: R(0, 256), v: R(260, 520) }));
-  }
-  function rain(dt) {
-    rainCtx.clearRect(0, 0, 1024, 256); rainCtx.strokeStyle = 'rgba(210,225,255,.33)'; rainCtx.lineWidth = 1.1; rainCtx.beginPath();
-    for (const d of drops) { d.y += d.v * dt; if (d.y > 270) { d.y = -20; d.x = R(0, 1024); } rainCtx.moveTo(d.x, d.y); rainCtx.lineTo(d.x - 1.5, d.y - 14); }
-    rainCtx.stroke(); rainTex.needsUpdate = true;
-  }
-
   /* ---------- things ---------- */
   function cup(x, y, z, parent, hot = true) {
     lathe([[0, 0], [.085, 0], [.1, .008], [.09, .014], [0, .016]], china, x, y, z, parent);
@@ -96,6 +76,7 @@ const Room = (() => {
   }
   function chair(x, z, ry, cushion = '#8a3f35') {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+    const s = { type: 'chair', id: chairs.length, x, z, ry, h: .51 }; chairs.push(s); g.userData.tap = s;
     box(.46, .05, .46, dark, 0, .45, 0, g, .02); box(.4, .05, .4, M(cushion, { roughness: .95 }), 0, .49, 0, g, .022);
     for (const [a, b] of [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]]) cyl(.022, .017, .45, dark, a, .225, b, g, 8);
     for (const a of [-.19, .19]) cyl(.022, .022, .46, dark, a, .7, .2, g, 8);
@@ -200,18 +181,18 @@ const Room = (() => {
     // window bar with stools
     box(.46, .055, 5.4, pale, -4.22, 1.0, .2);
     for (const z of [-1.9, .2, 2.3]) box(.3, .05, .05, metal, -4.34, .94, z);
-    for (const z of [-2.2, -.9, .4, 1.7]) { cyl(.17, .17, .06, M('#8a3f35', { roughness: .9 }), -3.75, .66, z); cyl(.025, .025, .62, metal, -3.75, .33, z); cyl(.18, .2, .025, metal, -3.75, .013, z); const ring = add(new T.Mesh(new T.TorusGeometry(.13, .012, 8, 28), brass), -3.75, .24, z); ring.rotation.x = PI / 2; shade(-3.75, z, .65, .65, .4); }
+    for (const z of [-2.2, -.9, .4, 1.7]) { const st = new T.Group(); scene.add(st); const s = { type: 'chair', id: chairs.length, x: -3.75, z, h: .69, stool: true }; chairs.push(s); st.userData.tap = s; cyl(.17, .17, .06, M('#8a3f35', { roughness: .9 }), -3.75, .66, z, st); cyl(.025, .025, .62, metal, -3.75, .33, z, st); cyl(.18, .2, .025, metal, -3.75, .013, z, st); const ring = add(new T.Mesh(new T.TorusGeometry(.13, .012, 8, 28), brass), -3.75, .24, z, st); ring.rotation.x = PI / 2; shade(-3.75, z, .65, .65, .4); }
     cup(-4.22, 1.028, .15, scene); cup(-4.24, 1.028, -2.1, scene, false); books(-4.3, 1.028, .72, 3); plant(-4.24, 1.028, 2.55, .5);
     lamp(-3.8, 2.3, -.6, .4); lamp(-3.8, 2.3, 1.9, .4);
 
     // tables
-    for (const [x, z] of [[-1.3, -1.4], [.9, .5], [-1.4, 2.3]]) { table(x, z); chair(x - .68, z, -PI / 2 + R(-.2, .2)); chair(x + .68, z, PI / 2 + R(-.2, .2)); cup(x + R(-.15, .15), .763, z + R(-.12, .12), scene, Math.random() < .7); lamp(x, 2.25, z, .45); }
+    for (const [x, z] of [[-1.3, -1.4], [.9, .5], [-1.4, 2.3]]) { table(x, z); chair(x - .68, z, -PI / 2 + R(-.2, .2)); chairs[chairs.length - 1].table = [x, z]; chair(x + .68, z, PI / 2 + R(-.2, .2)); chairs[chairs.length - 1].table = [x, z]; cup(x + R(-.15, .15), .763, z + R(-.12, .12), scene, Math.random() < .7); lamp(x, 2.25, z, .45); }
     box(.2, .03, .27, M('#2f4f6f'), 1.02, .78, .34); box(.19, .028, .26, M('#e9dfcb'), 1.02, .81, .34);
 
     // armchair corner
     const rug = new T.Mesh(new T.CircleGeometry(1.35, 64), M('#ffffff', { map: paint(512, 512, c => { ['#7c342c', '#d8b98c', '#8f4436', '#c99f6e', '#6f2f2a', '#dcc49a', '#7c342c'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(256, 256, 256 - i * 36, 0, 7); c.fill(); }); speckle('rgba(0,0,0,0)', 4000)(c, 512, 512); }), roughness: 1 })); rug.rotation.x = -PI / 2; rug.position.set(2.7, .012, 3.2); rug.receiveShadow = true; scene.add(rug);
     const velvet = M('#3f6355', { roughness: 1 });
-    const arm = new T.Group(); arm.position.set(3.35, 0, 2.5); arm.rotation.y = -.75; scene.add(arm);
+    const arm = armchair = new T.Group(); arm.position.set(3.35, 0, 2.5); arm.rotation.y = -.75; scene.add(arm); arm.userData.tap = { type: 'armchair' };
     box(.9, .24, .8, velvet, 0, .27, 0, arm, .1); box(.66, .15, .64, velvet, 0, .45, .05, arm, .07); box(.9, .72, .22, velvet, 0, .72, -.34, arm, .11);
     for (const s of [-1, 1]) box(.2, .36, .8, velvet, s * .43, .52, 0, arm, .09);
     for (const [a, b] of [[-.38, -.32], [.38, -.32], [-.38, .32], [.38, .32]]) cyl(.035, .022, .16, dark, a, .08, b, arm, 8);
@@ -233,6 +214,15 @@ const Room = (() => {
     return sleeper;
   }
 
+  // invisible panels that make the window, the counter and the table tops easy to tap
+  function zones() {
+    const hidden = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+    const zone = (w, h, d, x, y, z, tap) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), hidden); m.position.set(x, y, z); m.userData.tap = tap; scene.add(m); };
+    for (const [a, b] of [[-3.7, -1.5], [-1.2, 1.4], [1.7, 4]]) zone(.02, 2.15, b - a, -4.38, 1.825, (a + b) / 2, { type: 'window' });
+    zone(4.6, 1.15, .85, -.6, .58, -4.3, { type: 'counter' }); zone(1, .55, .55, -1.6, 1.4, -4.4, { type: 'counter' });
+    for (const [x, z] of [[-1.3, -1.4], [.9, .5], [-1.4, 2.3]]) zone(.85, .06, .85, x, .77, z, { type: 'table', x, z });
+  }
+
   function lights() {
     scene.add(new T.HemisphereLight('#ffeeda', '#6a4a36', .62));
     const sun = new T.DirectionalLight('#ffd7ae', .34); sun.position.set(-1.5, 6, 2); sun.castShadow = true;
@@ -240,12 +230,13 @@ const Room = (() => {
     const cool = new T.PointLight('#7c9cff', .35, 6, 2); cool.position.set(-4.1, 2, .2); scene.add(cool);
   }
 
-  let sleeper;
+  let sleeper, armchair; const chairs = [];
+  // sit down and the armchair turns to face the room, with the cat on your knees
+  const lap = on => { if (!sleeper) return; armchair.rotation.y = on ? -2.44 : -.75; const c = sleeper.body.parent; c.position.set(on ? 3.08 : 3.37, on ? .5 : .52, on ? 2.18 : 2.54); c.rotation.y = on ? .69 : -.6; };
   return {
-    scene, box3d, beat,
-    build() { shell(); outside(); lights(); sleeper = furnish(); soundbox(); },
+    scene, box3d, beat, chairs, lap,
+    build() { shell(); lights(); sleeper = furnish(); soundbox(); box3d.userData.tap = { type: 'juke' }; zones(); },
     tick(t, dt) {
-      rain(dt);
       for (const s of steam) { const d = s.userData, k = (d.k + t * .22) % 1; s.position.set(d.x + Math.sin(t * 1.4 + k * 6 + d.z) * .018 * k, d.y + k * .26, d.z + Math.cos(t + k * 5) * .012 * k); s.scale.setScalar(.04 + k * .1); s.material.opacity = Math.sin(k * PI) * .13; }
       if (sleeper) sleeper.body.scale.y = .65 * (1 + Math.sin(t * 1.7) * .035); // breathing
     }
