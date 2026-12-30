@@ -194,14 +194,14 @@ choices($('#c-people'), [[true, 'With people'], [false, 'Empty']], true, v => { 
 choices($('#c-scene'), Object.entries(Outside.SCENES), 'city', v => { scenery = v; view(); $('#cafemenu').close(); go('window'); });
 choices($('#c-weather'), Object.entries(Outside.WEATHER).map(([k, w]) => [k, w.label]), 'rain', v => { weather = v; view(); $('#cafemenu').close(); go('window'); });
 $('#options').addEventListener('click', () => $('#cafemenu').showModal());
-async function populate() { // people arrive after the room has opened
+async function populate() {
   await People.barista(Room.scene);
   const C = Room.chairs, seatAt = c => ({ x: c.x, z: c.z, h: c.h, face: c.stool ? -Math.PI / 2 : c.ry + Math.PI });
   for (const [who, i] of [['f2', 0], ['m3', 1], ['m1', 4]]) { const c = C[i]; if (!c) continue; busy.push(c.id); const p = await People.sit(who, Room.scene, seatAt(c)); p.holder.visible = crowd; }
   const stool = C.find(c => c.stool); busy.push(stool.id); const p = await People.sit('f1', Room.scene, seatAt(stool)); p.holder.visible = crowd;
 }
 
-$('#enter').addEventListener('click', () => { entered = true; Sound.start(); Sound.hello(); Sound.seat(SEATS.window.rain, SEATS.window.talk); setTimeout(label, 800); populate().catch(e => console.warn('people', e)); $('#welcome').classList.add('gone'); $('#dock').hidden = false; $('#top').hidden = false; go('window'); });
+$('#enter').addEventListener('click', () => { entered = true; Sound.start(); Sound.hello(); Sound.seat(SEATS.window.rain, SEATS.window.talk); setTimeout(label, 800); $('#welcome').classList.add('gone'); $('#dock').hidden = false; $('#top').hidden = false; go('window'); });
 
 (async () => {
   try {
@@ -216,6 +216,10 @@ $('#enter').addEventListener('click', () => { entered = true; Sound.start(); Sou
     fit(); addEventListener('resize', fit);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The café flickered. Reload to come back.', 0); });
     requestAnimationFrame(t => { last = t; frame(t); });
+    const people = populate().then(() => { // send their textures to the phone now, not mid-visit
+      Room.scene.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.map) renderer.initTexture(m.map); }); renderer.compile(Room.scene, camera);
+    }).catch(e => console.warn('people', e));
+    await Promise.race([people, new Promise(r => setTimeout(r, 12000))]); // a slow connection shouldn't keep the door shut
     $('#enter').disabled = false; $('#enter').textContent = 'Come in';
   } catch (e) { console.error(e); $('#enter').textContent = 'This phone can’t open the café'; }
 })();
