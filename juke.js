@@ -33,7 +33,9 @@ const Juke = (() => {
     audio.onerror = () => { stop(); say('That file would not play.'); };
     try { // listen to it, so the cones move with the song
       const AC = window.AudioContext || window.webkitAudioContext; ctx = ctx || new AC(); ctx.resume();
-      const src = ctx.createMediaElementSource(audio); an = ctx.createAnalyser(); an.fftSize = 512; data = new Uint8Array(an.frequencyBinCount); src.connect(an); an.connect(ctx.destination);
+      const song = audio; song.addEventListener('playing', () => { if (song !== audio) return; // the song plays by itself; this only taps it for the cones
+        const stream = (song.captureStream || song.mozCaptureStream || (() => null)).call(song); if (!stream) return;
+        an = ctx.createAnalyser(); an.fftSize = 512; data = new Uint8Array(an.frequencyBinCount); ctx.createMediaStreamSource(stream).connect(an); }, { once: true });
     } catch (e) { console.warn(e); }
     audio.play().catch(() => say('Tap Change and pick the song again.'));
     show(file.name.replace(/\.[^.]+$/, ''));

@@ -7,12 +7,22 @@ const Sound = (() => {
   const node = (type, f, q) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; return n; };
   function hissing(t, dur, filter, peak, a, to) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = noise; s.loop = true; env(g, t, peak, a, dur); s.connect(filter).connect(g).connect(to); s.start(t, R(0, 1)); s.stop(t + a + dur + .1); }
   let changed = () => {};
-  const silent = () => !!ac && ac.state !== 'running';
-  function wake() { if (silent()) ac.resume().then(() => changed(), () => {}); } // phones pause sound after a lock screen or a call
+  // everything leaves through an ordinary media player, like a music file would
+  let player = null;
+  function speaker(node) {
+    const direct = () => { player = null; node.connect(ac.destination); };
+    if (!ac.createMediaStreamDestination) return direct();
+    const md = ac.createMediaStreamDestination(); node.connect(md);
+    player = new Audio(); player.srcObject = md.stream; player.setAttribute('playsinline', '');
+    player.onpause = () => changed(); player.onplaying = () => changed();
+    player.play().catch(() => { node.disconnect(md); direct(); changed(); });
+  }
+  const silent = () => !!ac && (ac.state !== 'running' || !!(player && player.paused));
+  function wake() { if (!silent()) return; ac.resume().then(() => changed(), () => {}); if (player && player.paused) player.play().catch(() => {}); } // phones pause sound after a lock screen or a call
   function start() {
     if (ac) return wake();
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac = new AC(); ac.onstatechange = () => changed(); ac.resume(); out = ac.createGain(); out.gain.value = muted ? 0 : 1.6; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; out.connect(comp); comp.connect(ac.destination);
+    ac = new AC(); ac.onstatechange = () => changed(); ac.resume(); out = ac.createGain(); out.gain.value = muted ? 0 : 1.6; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; out.connect(comp); speaker(comp);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     room = ac.createConvolver(); const ir = ac.createBuffer(2, ac.sampleRate * 1.6, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3; }
@@ -76,6 +86,7 @@ const Sound = (() => {
   }
   return {
     start, tick, wake, silent,
+    get player() { return player; },
     watch(fn) { changed = fn; },
     hello() { if (ac) { clink(ac.currentTime + .25); clink(ac.currentTime + .5); } }, // two cups, so you know sound is on
     duck(d) { ducked = d; levels(); },
