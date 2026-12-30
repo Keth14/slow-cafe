@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src https://www.youtube-nocookie.com; media-src blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Slow Café · sit for a while</title>
 <meta name="description" content="A quiet café you can walk around. Sit, listen to the rain, and leave a note on the wall.">
 <meta property="og:title" content="Slow Café">
 <meta property="og:description" content="Sit for a while. Leave a note.">
 <meta name="theme-color" content="#140d0a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="cafe" tabindex="0" role="img" aria-label="A warm café at dusk. Drag or use the arrow keys to look around."></canvas>
@@ -26,9 +26,24 @@
 </div>
 <div id="dock" hidden>
   <div id="seats" role="group" aria-label="Where to sit"></div>
-  <button id="write" class="main">Leave a note</button>
+  <div class="row"><button id="song">♪ Play a song</button><button id="write" class="main">Leave a note</button></div>
 </div>
 <p id="status" role="status"></p>
+<div id="player" hidden>
+  <div id="screen"></div>
+  <div class="bar"><span id="now"></span><button id="change">Change</button><button id="stop">Stop</button></div>
+</div>
+<dialog id="juke" aria-labelledby="jukeh">
+  <form method="dialog">
+    <h2 id="jukeh">The soundbox</h2>
+    <label for="link">Paste a YouTube link to any song</label>
+    <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…">
+    <p id="bad" role="alert"></p>
+    <a href="https://www.youtube.com/results?search_query=song" target="_blank" rel="noopener noreferrer">Find a song on YouTube ↗</a>
+    <label class="file">Or play one from your phone<input id="file" type="file" accept="audio/*"></label>
+    <div class="row"><button value="cancel" formnovalidate>Close</button><button id="play" type="button" class="main">Play it</button></div>
+  </form>
+</dialog>
 <dialog id="pad" aria-labelledby="ask">
   <form method="dialog">
     <h2 id="ask"></h2>
@@ -40,10 +55,11 @@
 <dialog id="note" aria-label="A note from the wall"><form method="dialog"><p></p><button>Put it back</button></form></dialog>
 <noscript>Slow Café needs JavaScript.</noscript>
 <script src="vendor/three.min.js"></script>
-<script src="config.js?v=1"></script>
-<script src="room.js?v=1"></script>
-<script src="wall.js?v=1"></script>
-<script src="sound.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="config.js?v=2"></script>
+<script src="room.js?v=2"></script>
+<script src="wall.js?v=2"></script>
+<script src="sound.js?v=2"></script>
+<script src="juke.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -5,10 +5,11 @@ const say = (t, ms = 3800) => { $('#status').textContent = t; clearTimeout(say.t
 
 // where you can sit: eye position, what you face, how far you can turn, how much rain and chatter you hear
 const SEATS = {
-  door: { name: 'Door', eye: V(1.1, 1.72, 5.2), look: V(-.7, 1.15, -1.5), turn: 1.1, rain: .025, talk: .8 },
+  door: { name: 'Door', eye: V(1.1, 1.72, 5.2), look: V(.05, 1.1, -1.5), turn: 1.1, rain: .025, talk: .8 },
   window: { name: 'Window', eye: V(-3.2, 1.38, .75), look: V(-4.9, 1.22, -.35), turn: 2.0, rain: .1, talk: .45 },
   counter: { name: 'Counter', eye: V(.45, 1.52, -2.35), look: V(-.85, 1.32, -4.6), turn: 2.4, rain: .018, talk: 1 },
   armchair: { name: 'Armchair', eye: V(3.75, 1.34, 3.95), look: V(2.15, .45, .2), turn: 1.6, rain: .02, talk: .55 },
+  music: { hidden: true, eye: V(1.45, 1.45, -.55), look: V(1.85, 1.12, -2.9), turn: 2.2, rain: .02, talk: .6 },
   wall: { name: 'Wall', eye: V(2.75, 1.66, -.7), look: V(4.5, 1.7, -.7), turn: 2.2, rain: .02, talk: .6 }
 };
 let renderer, camera, seat = 'door', yaw = 0, pitch = 0, wantYaw = 0, wantPitch = 0, walking = null, last = 0, entered = false;
@@ -46,7 +47,7 @@ function step(t, dt) {
   const a = Math.atan2(dir.x, dir.z) + yaw + Math.sin(t * .21) * .006, b = Math.atan2(dir.y, flat) + pitch + Math.sin(t * .9) * .004;
   camera.position.copy(eye); camera.position.y += Math.sin(t * 1.25) * .006; // breathing
   camera.lookAt(camera.position.x + Math.sin(a) * Math.cos(b), camera.position.y + Math.sin(b), camera.position.z + Math.cos(a) * Math.cos(b));
-  Room.tick(t, dt); Wall.tick(dt); Sound.tick();
+  Room.tick(t, dt); Room.beat(t, Juke.level(t)); Wall.tick(dt); Sound.tick();
   renderer.render(Room.scene, camera);
 }
 
@@ -64,6 +65,7 @@ cv.addEventListener('pointerup', e => {
   if (!tap || !entered) return;
   const r = cv.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+  if (ray.intersectObject(Room.box3d, true)[0]) return Juke.open();
   const hit = ray.intersectObjects(Wall.meshes, false)[0];
   if (!hit) return;
   if (seat !== 'wall') return go('wall');
@@ -81,9 +83,10 @@ addEventListener('pointerdown', wake); addEventListener('keydown', wake);
 
 /* ---------- controls ---------- */
 for (const [id, s] of Object.entries(SEATS)) {
+  if (s.hidden) continue;
   const b = document.createElement('button'); b.textContent = s.name; b.dataset.id = id; b.setAttribute('aria-pressed', id === seat); b.addEventListener('click', () => go(id)); $('#seats').append(b);
 }
-$('#mute').addEventListener('click', e => { const m = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', m); e.currentTarget.textContent = m ? 'Sound off' : 'Sound on'; Sound.mute(m); });
+$('#mute').addEventListener('click', e => { const m = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', m); e.currentTarget.textContent = m ? 'Sound off' : 'Sound on'; Sound.mute(m); Juke.mute(m); });
 let color = 0;
 Wall.COLORS.forEach((c, i) => {
   const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', `Paper colour ${i + 1}`); b.setAttribute('aria-pressed', i === 0);

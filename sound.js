@@ -2,7 +2,7 @@
 /* Café noise made on the spot: murmur, cups, the machine, rain on the glass and a slow tune. */
 const Sound = (() => {
   const R = (a, b) => a + Math.random() * (b - a);
-  let ac, out, room, noise, rainGain, voiceGain, musicGain, machineAt = 14, clinkAt = 3, chordAt = 0, voiceAt = 0, chord = 0, muted = false;
+  let ac, out, room, noise, rainGain, voiceGain, musicGain, machineAt = 14, clinkAt = 3, chordAt = 0, voiceAt = 0, chord = 0, muted = false, ducked = false;
   const env = (g, t, peak, a, d) => { g.gain.value = 0; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
   const node = (type, f, q) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; return n; };
   function hissing(t, dur, filter, peak, a, to) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = noise; s.loop = true; env(g, t, peak, a, dur); s.connect(filter).connect(g).connect(to); s.start(t, R(0, 1)); s.stop(t + a + dur + .1); }
@@ -50,12 +50,13 @@ const Sound = (() => {
     }
     if (t > clinkAt) { clink(t + .05); clinkAt = t + R(2.5, 9); }
     if (t > machineAt) { hissing(t, R(2, 3.4), node('highpass', 3200), .045, .5, out); hissing(t, 1.6, node('lowpass', 500), .09, .2, room); machineAt = t + R(35, 70); }
-    if (t > chordAt) { play(t + .05); chordAt = t + 4.2; }
+    if (!ducked && t > chordAt) { play(t + .05); chordAt = t + 4.2; }
   }
   return {
     start, tick,
+    duck(d) { ducked = d; if (ac) { musicGain.gain.setTargetAtTime(d ? 0 : .5, ac.currentTime, .3); out.gain.setTargetAtTime(muted ? 0 : d ? .35 : .9, ac.currentTime, .4); } },
     // the rain is louder by the window, the voices and machine nearer the counter
     seat(rain, voices) { if (!ac) return; rainGain.gain.setTargetAtTime(rain, ac.currentTime, .8); voiceGain.gain.setTargetAtTime(voices, ac.currentTime, .8); },
-    mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : .9, ac.currentTime, .1); }
+    mute(m) { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : ducked ? .35 : .9, ac.currentTime, .1); }
   };
 })();

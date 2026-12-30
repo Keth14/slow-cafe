@@ -140,6 +140,35 @@ const Room = (() => {
     return { body, tail };
   }
 
+  /* ---------- the soundbox ---------- */
+  const box3d = new T.Group(), cones = [], notes = []; let thump = 0;
+  function soundbox() {
+    box3d.position.set(1.85, 0, -2.9); box3d.rotation.y = -.22; scene.add(box3d);
+    const wal = M('#8a5a38', { map: wood, roughness: .4 }), cloth = M('#c8a97a', { map: paint(128, 128, c => { c.fillStyle = '#c8a97a'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#00000030'; for (let i = 0; i < 128; i += 5) { c.fillRect(i, 0, 2, 128); c.fillRect(0, i, 128, 2); } }, 3, 3), roughness: 1 });
+    box(1.0, 1.28, .5, wal, 0, .72, 0, box3d, .12);
+    for (const x of [-.4, .4]) cyl(.035, .025, .09, brass, x, .045, .14, box3d, 12);
+    box(.8, .68, .03, cloth, 0, .52, .252, box3d, .014);
+    for (const [r, y] of [[.25, .48], [.09, .77]]) {
+      const g = new T.Group(); g.position.set(0, y, .272); box3d.add(g); cones.push(g);
+      add(new T.Mesh(new T.TorusGeometry(r, r * .11, 12, 48), brass), 0, 0, 0, g);
+      const cone = cyl(r * .92, r * .35, r * .22, M('#241a14', { roughness: .65, side: T.DoubleSide }), 0, 0, 0, g, 40); cone.rotation.x = PI / 2;
+      const cap = add(new T.Mesh(new T.SphereGeometry(r * .3, 24, 16), M('#3a2c22', { roughness: .3 })), 0, 0, .002, g); cap.scale.z = .5;
+    }
+    const sign = paint(512, 128, c => { c.fillStyle = '#2a1a10'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#ffd79a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 62px BISerif, serif'; c.fillText('♪ play a song ♪', 256, 68); });
+    const s = new T.Mesh(new T.PlaneGeometry(.72, .18), new T.MeshBasicMaterial({ map: sign })); s.position.set(0, 1.1, .256); box3d.add(s);
+    for (const x of [-.3, .3]) { const k = cyl(.04, .04, .045, brass, x, .93, .26, box3d, 20); k.rotation.x = PI / 2; }
+    add(new T.Mesh(new T.SphereGeometry(.022, 12, 10), new T.MeshBasicMaterial({ color: '#ff8a3c' })), 0, .93, .262, box3d);
+    halo('#ffb060', 1.7, .2, 1.8, .9, -2.6); shade(1.85, -2.88, 1.6, 1.1, .6);
+    const note = ch => paint(64, 64, c => { c.fillStyle = '#ffe2b0'; c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 32, 34); });
+    const maps = [note('♪'), note('♫')];
+    for (let i = 0; i < 9; i++) { const n = new T.Sprite(new T.SpriteMaterial({ map: maps[i % 2], transparent: true, opacity: 0, depthWrite: false })); n.scale.set(.14, .14, 1); scene.add(n); notes.push(n); }
+  }
+  function beat(t, level) { // cones pump and notes drift up while a song plays
+    thump += (level - thump) * .5;
+    for (const g of cones) g.scale.setScalar(1 + thump * .09);
+    notes.forEach((n, i) => { const k = (t * .28 + i / notes.length) % 1; n.position.set(1.8 + Math.sin(i * 2.4 + t) * .2 + (i % 3 - 1) * .28, 1.42 + k * 1.1, -2.55 + k * .2); n.material.opacity = level > .01 ? Math.sin(k * PI) * .9 : 0; });
+  }
+
   function furnish() {
     // counter, machine, shelves
     box(4.4, 1.0, .7, M('#8b6a55', { map: paint(512, 256, planks(20, 30, 28), 3, 1) }), -.6, .5, -4.3); box(4.6, .07, .82, M('#e8ddce', { roughness: .2 }), -.6, 1.04, -4.3);
@@ -193,7 +222,7 @@ const Room = (() => {
     for (const y of [.05, .55, 1.05, 1.55, 2.05]) box(.32, .045, 1.5, dark, 4.3, y, 4.2);
     for (const z of [3.45, 4.95]) box(.32, 2.05, .045, dark, 4.3, 1.05, z);
     for (const y of [.075, .575, 1.075, 1.575]) books(4.3, y, 3.52 + R(0, .1), 16 + (R(0, 6) | 0));
-    plant(4.3, 2.07, 4.6, .55); plant(3.9, 0, 1.0, 1.35); plant(-3.9, 0, -3.3, 1.5); plant(3.8, 0, -4.6, 1.7);
+    plant(4.3, 2.07, 4.6, .55); plant(3.9, 0, 1.0, 1.35); plant(-3.9, 0, -3.3, 1.5); plant(4.1, 0, -3.6, 1.5);
     lamp(3.0, 2.15, 3.3, .6);
     // little framed pictures
     for (const [z, y, w, h, hue] of [[2.0, 1.95, .5, .65, 20], [2.75, 1.75, .45, .36, 200], [-3.4, 1.8, .6, .8, 40]]) {
@@ -213,8 +242,8 @@ const Room = (() => {
 
   let sleeper;
   return {
-    scene,
-    build() { shell(); outside(); lights(); sleeper = furnish(); },
+    scene, box3d, beat,
+    build() { shell(); outside(); lights(); sleeper = furnish(); soundbox(); },
     tick(t, dt) {
       rain(dt);
       for (const s of steam) { const d = s.userData, k = (d.k + t * .22) % 1; s.position.set(d.x + Math.sin(t * 1.4 + k * 6 + d.z) * .018 * k, d.y + k * .26, d.z + Math.cos(t + k * 5) * .012 * k); s.scale.setScalar(.04 + k * .1); s.material.opacity = Math.sin(k * PI) * .13; }

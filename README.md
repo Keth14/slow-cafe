@@ -7,6 +7,7 @@ A quiet 3D café in the browser. Sit by the window, at the counter or in the arm
 - Five places to sit; drag to look around. Controls fade away so you can just stare.
 - All sound is generated live: murmur, cups, the espresso machine, rain, soft piano.
 - A sticky wall with a new heading each day. Tap a note to read it.
+- A soundbox: tap it and play any song from a YouTube link or a file on your phone.
 - A sleeping cat.
 
 ## Sharing the wall
