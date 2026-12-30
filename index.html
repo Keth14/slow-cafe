@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Slow Café · sit for a while</title>
+<meta name="description" content="A quiet café you can walk around. Sit, listen to the rain, and leave a note on the wall.">
+<meta property="og:title" content="Slow Café">
+<meta property="og:description" content="Sit for a while. Leave a note.">
+<meta name="theme-color" content="#140d0a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="cafe" tabindex="0" role="img" aria-label="A warm café at dusk. Drag or use the arrow keys to look around."></canvas>
+<div id="welcome">
+  <h1>Slow Café</h1>
+  <p>Sit for a while.</p>
+  <button id="enter" class="main" disabled>Opening…</button>
+</div>
+<div id="top" hidden>
+  <button id="mute" aria-pressed="false">Sound on</button>
+  <a href="privacy.html">Privacy</a>
+</div>
+<div id="dock" hidden>
+  <div id="seats" role="group" aria-label="Where to sit"></div>
+  <button id="write" class="main">Leave a note</button>
+</div>
+<p id="status" role="status"></p>
+<dialog id="pad" aria-labelledby="ask">
+  <form method="dialog">
+    <h2 id="ask"></h2>
+    <textarea id="words" maxlength="140" rows="4" aria-label="Your note" placeholder="No names, no numbers."></textarea>
+    <div id="colors" role="group" aria-label="Paper colour"></div>
+    <div class="row"><button value="cancel">Cancel</button><button value="pin" class="main">Pin it</button></div>
+  </form>
+</dialog>
+<dialog id="note" aria-label="A note from the wall"><form method="dialog"><p></p><button>Put it back</button></form></dialog>
+<noscript>Slow Café needs JavaScript.</noscript>
+<script src="vendor/three.min.js"></script>
+<script src="config.js?v=1"></script>
+<script src="room.js?v=1"></script>
+<script src="wall.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
