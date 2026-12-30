@@ -6,10 +6,13 @@ const Sound = (() => {
   const env = (g, t, peak, a, d) => { g.gain.value = 0; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
   const node = (type, f, q) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; if (q) n.Q.value = q; return n; };
   function hissing(t, dur, filter, peak, a, to) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = noise; s.loop = true; env(g, t, peak, a, dur); s.connect(filter).connect(g).connect(to); s.start(t, R(0, 1)); s.stop(t + a + dur + .1); }
+  let changed = () => {};
+  const silent = () => !!ac && ac.state !== 'running';
+  function wake() { if (silent()) ac.resume().then(() => changed(), () => {}); } // phones pause sound after a lock screen or a call
   function start() {
-    if (ac) return ac.resume();
+    if (ac) return wake();
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac = new AC(); out = ac.createGain(); out.gain.value = muted ? 0 : 1.6; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; out.connect(comp); comp.connect(ac.destination);
+    ac = new AC(); ac.onstatechange = () => changed(); ac.resume(); out = ac.createGain(); out.gain.value = muted ? 0 : 1.6; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; out.connect(comp); comp.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     room = ac.createConvolver(); const ir = ac.createBuffer(2, ac.sampleRate * 1.6, ac.sampleRate);
     for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 3; }
@@ -72,7 +75,9 @@ const Sound = (() => {
     if (!ducked && people && t > chordAt) { play(t + .05); chordAt = t + 4.2; }
   }
   return {
-    start, tick,
+    start, tick, wake, silent,
+    watch(fn) { changed = fn; },
+    hello() { if (ac) { clink(ac.currentTime + .25); clink(ac.currentTime + .5); } }, // two cups, so you know sound is on
     duck(d) { ducked = d; levels(); },
     tap() { if (ac) { hissing(ac.currentTime, .09, node('lowpass', 700), .5, .002, out); clink(ac.currentTime + .02); } },
     peel() { if (ac) hissing(ac.currentTime, .28, node('bandpass', 3800, 1.4), .16, .06, out); },

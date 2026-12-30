@@ -118,7 +118,11 @@ for (const [id, s] of Object.entries(SEATS)) {
   if (s.hidden) continue;
   const b = document.createElement('button'); b.textContent = s.name; b.dataset.id = id; b.setAttribute('aria-pressed', id === seat); b.addEventListener('click', () => go(id)); $('#seats').append(b);
 }
-$('#mute').addEventListener('click', e => { const m = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', m); e.currentTarget.textContent = m ? 'Sound off' : 'Sound on'; Sound.mute(m); Juke.mute(m); });
+const label = () => { $('#mute').textContent = $('#mute').getAttribute('aria-pressed') === 'true' ? 'Sound off' : Sound.silent() ? 'Tap for sound' : 'Sound on'; };
+Sound.watch(label);
+for (const type of ['click', 'touchend', 'keydown']) addEventListener(type, () => { if (entered) Sound.wake(); }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && entered) { Sound.wake(); label(); } });
+$('#mute').addEventListener('click', e => { if (Sound.silent()) return Sound.wake(); const m = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', m); Sound.mute(m); Juke.mute(m); label(); });
 /* ---------- peel a sheet, write on it, press it onto the cork ---------- */
 const Writer = (() => {
   let color = 0, ghost = null, aimAt = null, dragging = false;
@@ -197,7 +201,7 @@ async function populate() { // people arrive after the room has opened
   const stool = C.find(c => c.stool); busy.push(stool.id); const p = await People.sit('f1', Room.scene, seatAt(stool)); p.holder.visible = crowd;
 }
 
-$('#enter').addEventListener('click', () => { entered = true; Sound.start(); Sound.seat(SEATS.window.rain, SEATS.window.talk); populate().catch(e => console.warn('people', e)); $('#welcome').classList.add('gone'); $('#dock').hidden = false; $('#top').hidden = false; go('window'); });
+$('#enter').addEventListener('click', () => { entered = true; Sound.start(); Sound.hello(); Sound.seat(SEATS.window.rain, SEATS.window.talk); setTimeout(label, 800); populate().catch(e => console.warn('people', e)); $('#welcome').classList.add('gone'); $('#dock').hidden = false; $('#top').hidden = false; go('window'); });
 
 (async () => {
   try {
